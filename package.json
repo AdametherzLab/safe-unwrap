@@ -1,0 +1,61 @@
+{
+  "name": "@adametherzlab/safe-unwrap",
+  "version": "0.1.0",
+  "description": "Tiny TypeScript library for safe non-null unwrapping with runtime throws, typed narrowing, and zero dependencies",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "test": "bun test",
+    "build": "tsc --build",
+    "prepublishOnly": "bun run build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "bun-types": "latest",
+    "typescript": "^5.5.0"
+  },
+  "keywords": [
+    "typescript",
+    "bun",
+    "nodejs",
+    "utility",
+    "type-safety"
+  ],
+  "author": {
+    "name": "AdametherzLab",
+    "url": "https://github.com/AdametherzLab"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AdametherzLab/safe-unwrap.git"
+  },
+  "homepage": "https://github.com/AdametherzLab/safe-unwrap#readme",
+  "bugs": {
+    "url": "https://github.com/AdametherzLab/safe-unwrap/issues"
+  },
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/AdametherzLab"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "sideEffects": false
+}
