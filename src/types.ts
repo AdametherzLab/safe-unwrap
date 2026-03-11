@@ -1,5 +1,3 @@
-// REMOVED external import: import type { Error } from 'node:errors';
-
 /**
  * Represents a value that might be null or undefined. Use this type
  * instead of `T | null | undefined` for explicit nullable handling.
@@ -9,11 +7,31 @@ export type Nullable<T> = T | null | undefined;
 
 /**
  * Specialized error thrown when unwrapping fails. Carries additional
- * context about which value failed validation.
+ * context about where the validation failed.
  */
-export interface UnwrapError extends Error {
-  /** Human-readable description of where the error occurred */
+export interface UnwrapErrorInterface extends Error {
+  /** Human-readable description of error context */
   readonly context?: string;
+}
+
+/**
+ * A factory function that creates an error object. This allows users to
+ * provide custom error classes or integrate with existing error handling systems.
+ * @param message The primary error message.
+ * @param context An optional string providing additional context for the error.
+ * @returns An instance of an Error or a class implementing UnwrapErrorInterface.
+ */
+export type ErrorFactory = (message: string, context?: string) => Error | UnwrapErrorInterface;
+
+/**
+ * Configuration options for the safe-unwrap library.
+ */
+export interface UnwrapConfig {
+  /**
+   * A factory function to create error objects. Defaults to `UnwrapError`.
+   * This allows custom error handling and integration with specific error types.
+   */
+  errorFactory: ErrorFactory;
 }
 
 /**
@@ -32,7 +50,7 @@ export interface ExpectChain<T> {
 
   /**
    * Asserts value is non-nullable and narrows type
-   * @throws {UnwrapError} If value is null/undefined
+   * @throws {Error | UnwrapErrorInterface} If value is null/undefined
    * @example
    * expect(maybeUser).toBeDefined('User profile');
    */
@@ -40,7 +58,7 @@ export interface ExpectChain<T> {
 
   /**
    * Asserts value is exactly null and narrows type
-   * @throws {UnwrapError} If value is not null
+   * @throws {Error | UnwrapErrorInterface} If value is not null
    * @example
    * expect(errorField).toBeNull('Form errors');
    */
@@ -48,7 +66,7 @@ export interface ExpectChain<T> {
 
   /**
    * Asserts value is exactly undefined and narrows type
-   * @throws {UnwrapError} If value is not undefined
+   * @throws {Error | UnwrapErrorInterface} If value is not undefined
    * @example
    * expect(optionalProp).toBeUndefined('Component state');
    */
@@ -58,7 +76,7 @@ export interface ExpectChain<T> {
 /**
  * Type guard function that throws descriptive error when value is null/undefined.
  * @template T Type being checked
- * @throws {UnwrapError} When value is null/undefined
+ * @throws {Error | UnwrapErrorInterface} When value is null/undefined
  */
 export type AssertDefinedFn<T> = (
   value: T,

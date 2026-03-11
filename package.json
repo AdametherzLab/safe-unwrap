@@ -1,6 +1,6 @@
 {
   "name": "@adametherzlab/safe-unwrap",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tiny TypeScript library for safe non-null unwrapping with runtime throws, typed narrowing, and zero dependencies",
   "type": "module",
   "main": "./dist/index.js",

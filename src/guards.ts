@@ -1,13 +1,15 @@
-import type { ExpectChain, UnwrapError } from "./types";
+import type { ExpectChain, UnwrapErrorInterface } from "./types";
+import { getUnwrapConfig } from "./config";
 
 /**
  * Type guard that checks if a value is defined (not undefined).
+ * Note: `null` is considered defined by this guard.
  * @param value - Value to check
  * @returns True if the value is not undefined, false otherwise
  * @example
  * const maybeString: string | undefined = getValue();
  * if (isDefined(maybeString)) {
- *   // maybeString is now string
+ *   // maybeString is now string | null
  * }
  */
 export function isDefined<T>(value: T): value is Exclude<T, undefined> {
@@ -41,7 +43,8 @@ export function expect<T>(value: T): ExpectChain<T> {
     toBeDefined(message?: string): asserts this is ExpectChain<NonNullable<T>> {
       if (!isNonNull(this.value)) {
         const errorMessage = `Expected value to be defined${message ? ` (${message})` : ""}, but received ${this.value}`;
-        const error = Object.assign(new Error(errorMessage), { context: message }) as UnwrapError;
+        const { errorFactory } = getUnwrapConfig();
+        const error = errorFactory(errorMessage, message);
         throw error;
       }
     },
@@ -49,7 +52,8 @@ export function expect<T>(value: T): ExpectChain<T> {
     toBeNull(message?: string): asserts this is ExpectChain<null> {
       if (this.value !== null) {
         const errorMessage = `Expected value to be null${message ? ` (${message})` : ""}, but received ${this.value}`;
-        const error = Object.assign(new Error(errorMessage), { context: message }) as UnwrapError;
+        const { errorFactory } = getUnwrapConfig();
+        const error = errorFactory(errorMessage, message);
         throw error;
       }
     },
@@ -57,7 +61,8 @@ export function expect<T>(value: T): ExpectChain<T> {
     toBeUndefined(message?: string): asserts this is ExpectChain<undefined> {
       if (this.value !== undefined) {
         const errorMessage = `Expected value to be undefined${message ? ` (${message})` : ""}, but received ${this.value}`;
-        const error = Object.assign(new Error(errorMessage), { context: message }) as UnwrapError;
+        const { errorFactory } = getUnwrapConfig();
+        const error = errorFactory(errorMessage, message);
         throw error;
       }
     },

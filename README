@@ -1,0 +1,209 @@
+# safe-unwrap 🛡️
+
+[![CI](https://github.com/AdametherzLab/safe-unwrap/actions/workflows/ci.yml/badge.svg)](https://github.com/AdametherzLab/safe-unwrap/actions)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Bundle Size](https://img.shields.io/badge/minzipped-0.6KB-%23007acc)](https://bundlejs.com/?bundle/@adametherzlab/safe-unwrap)
+
+**TypeScript's missing safety net** - Replace dangerous `!` operators with explicit, debuggable null handling that actually works at runtime.
+
+## Why This Exists
+
+The non-null assertion operator (`!`) is the **#1 source of "Cannot read property of undefined" errors** in TypeScript. It's a compile-time lie that fails silently in production:
+
+
+// 😱 Dangerous code that WILL crash
+const user = getUser()!; // Silently passes undefined
+console.log(user.name); // 💥 Runtime error
+
+
+safe-unwrap gives you three ways to handle nullish values safely and explicitly, ensuring runtime errors are caught early and provide useful context:
+
+1.  **`unwrap()`**: Throws an error if the value is `null` or `undefined`.
+2.  **`assertDefined()`**: An assertion function that narrows types and throws if `null` or `undefined`.
+3.  **`expect()`**: A chainable API for more expressive assertions.
+4.  **`isDefined()` / `isNonNull()`**: Type guards for conditional checks.
+
+## Features
+
+*   **Runtime Safety**: Guarantees that values are not `null` or `undefined` at runtime.
+*   **Type Narrowing**: Integrates seamlessly with TypeScript's type system to narrow types after checks.
+*   **Contextual Errors**: Provides meaningful error messages with optional context for easier debugging.
+*   **Custom Error Handling**: Allows users to provide a custom error class or factory function for flexible error reporting.
+*   **Lightweight**: Minimal footprint, zero dependencies.
+
+## Installation
+
+bash
+npm install safe-unwrap
+# or
+yarn add safe-unwrap
+# or
+pnpm add safe-unwrap
+# or
+bun add safe-unwrap
+
+
+## Usage
+
+### `unwrap(value, context?)`
+
+Returns the value if it's non-nullish, otherwise throws an `UnwrapError` (or your custom error) with an optional context message.
+
+
+import { unwrap } from 'safe-unwrap';
+
+interface User { id: string; name: string; }
+function fetchUser(id: string): User | null { /* ... */ return null; }
+
+try {
+  const user = unwrap(fetchUser('123'), 'Failed to load user');
+  // user is now typed as User
+  console.log(user.name);
+} catch (error) {
+  console.error(error.message); // Output: "Failed to load user: Expected value to be non-null"
+}
+
+const configValue = unwrap(process.env.API_KEY, 'API_KEY environment variable');
+// configValue is now typed as string
+
+
+### `assertDefined(value, message?)`
+
+An assertion function that throws if the value is `null` or `undefined`. Useful for asserting parameters or state.
+
+
+import { assertDefined } from 'safe-unwrap';
+
+function processData(data: string | null) {
+  assertDefined(data, 'Data must not be null for processing');
+  // data is now typed as string
+  console.log(data.toUpperCase());
+}
+
+try {
+  processData(null);
+} catch (error) {
+  console.error(error.message); // Output: "Expected defined value, got null (Data must not be null for processing)"
+}
+
+
+### `expect(value, context?).toBeDefined()` (Chainable API)
+
+Provides a fluent, chainable API for assertions, similar to testing frameworks. Each method narrows the type.
+
+
+import { expect } from 'safe-unwrap';
+
+interface Settings { theme?: 'dark' | 'light'; }
+
+function getTheme(settings: Settings | null): 'dark' | 'light' {
+  const theme = expect(settings, 'User settings').toBeDefined().value.theme;
+  // theme is now typed as 'dark' | 'light' | undefined
+
+  // Further refine with another expect chain or unwrap
+  return unwrap(theme, 'Theme setting');
+}
+
+try {
+  getTheme(null);
+} catch (error) {
+  console.error(error.message); // Output: "User settings: Expected value to be defined, but received null"
+}
+
+try {
+  getTheme({}); // settings is defined, but theme is undefined
+} catch (error) {
+  console.error(error.message); // Output: "Theme setting: Expected value to be non-undefined"
+}
+
+
+### Type Guards: `isDefined()` and `isNonNull()`
+
+For conditional logic where you don't want to throw an error.
+
+*   `isDefined<T>(value: T): value is Exclude<T, undefined>`: Checks if a value is not `undefined`. Note: `null` *is* considered defined by this guard.
+*   `isNonNull<T>(value: T): value is NonNullable<T>`: Checks if a value is neither `null` nor `undefined`.
+
+
+import { isDefined, isNonNull } from 'safe-unwrap';
+
+const a: string | null | undefined = 'hello';
+const b: string | null | undefined = null;
+const c: string | null | undefined = undefined;
+
+if (isDefined(a)) { /* a is string | null */ }
+if (isNonNull(a)) { /* a is string */ }
+
+if (isDefined(b)) { /* b is string | null */ }
+if (isNonNull(b)) { /* b is never */ }
+
+if (isDefined(c)) { /* c is never */ }
+if (isNonNull(c)) { /* c is never */ }
+
+
+## Custom Error Handling
+
+By default, `safe-unwrap` throws `UnwrapError` instances. You can customize this behavior by providing your own error factory function using `setUnwrapConfig`.
+
+This is useful for:
+
+*   Integrating with existing error classes in your application.
+*   Adding custom properties or logging to errors.
+*   Using a specific error reporting library.
+
+
+import { setUnwrapConfig, unwrap, UnwrapErrorInterface } from 'safe-unwrap';
+
+// 1. Define your custom error class (optional, but good practice)
+class AppError extends Error implements UnwrapErrorInterface {
+  readonly name = 'AppError';
+  constructor(message: string, public readonly context?: string, public readonly code: number = 500) {
+    super(context ? `${context}: ${message}` : message);
+    Error.captureStackTrace?.(this, this.constructor);
+  }
+}
+
+// 2. Set the custom error factory
+setUnwrapConfig({
+  errorFactory: (message, context) => new AppError(message, context, 404) // Example: always return 404 for unwrap errors
+});
+
+// Now, all unwrap, assertDefined, and expect calls will throw AppError
+try {
+  const user = unwrap(null, 'User data');
+} catch (error) {
+  console.error(error); // error is an instance of AppError
+  console.log((error as AppError).code); // Output: 404
+  console.log(error.message); // Output: "User data: Expected value to be non-null"
+}
+
+// You can also reset to the default UnwrapError factory
+setUnwrapConfig({
+  errorFactory: (message, context) => new UnwrapError(message, context) // Or just pass an empty object to reset to default
+});
+
+// Or if you only want to change it for a specific block, save and restore:
+const originalConfig = getUnwrapConfig();
+try {
+  setUnwrapConfig({ errorFactory: (msg) => new Error(`Custom: ${msg}`) });
+  unwrap(null);
+} catch (e) {
+  console.log(e instanceof Error); // true
+  console.log(e.message); // "Custom: Expected value to be non-null"
+} finally {
+  setUnwrapConfig(originalConfig); // Restore original config
+}
+
+
+## Development
+
+To run tests:
+
+bash
+bun test
+
+
+## License
+
+MIT
